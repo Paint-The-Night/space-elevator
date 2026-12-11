@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Space Elevator • Earth</title>
+<style>
+*{box-sizing:border-box}body{background:#03060d;color:white;font:16px Arial,sans-serif;margin:0;--gold:#ffc36a;height:100svh;min-height:760px;position:relative}
+canvas,.shade{position:absolute;inset:0;touch-action:none;cursor:grab}.shade{background:linear-gradient(90deg,#03060de8,transparent 66%),linear-gradient(transparent 65%,#03060df5);pointer-events:none}
+header,footer,main{position:absolute;left:6%;right:6%}header,footer,nav,label{display:flex;align-items:center;gap:24px}header{top:4%;font-weight:bold;letter-spacing:2px;font-size:13px}svg{width:42px;margin-right:-12px}nav{margin-left:auto}
+button,select{background:none;border:0;color:inherit;font:14px Arial;cursor:pointer;padding:10px 0}button:hover,a,b,small{color:var(--gold)}nav button:last-child,select{border:1px solid #ffffff45;border-radius:24px;padding:11px 18px;background:#0b111cc9}
+main{top:19%;right:auto;width:min(420px,42%)}small{font:12px monospace;letter-spacing:2px}
+h1{font-size:min(8vw,12vh);line-height:.92;letter-spacing:-.065em;margin:22px 0;font-weight:500}p{line-height:1.55;color:#c0ccdc;margin:16px 0 24px}
+strong{display:block;font-size:32px;font-weight:400;margin:8px 0}section{border-left:2px solid var(--gold);padding-left:16px;margin-top:22px}section button{padding:2px 0;color:#c0ccdc}
+footer{bottom:6%;border-top:1px solid #ffffff35;padding-top:24px}#play{background:var(--gold);color:#141414;border-radius:50%;width:48px;height:48px;font-size:18px}article{flex:1}input{width:100%;accent-color:var(--gold);cursor:pointer;margin:0}article div{display:flex;justify-content:space-between}article button{font:12px monospace;color:#c0ccdc}
+aside{position:absolute;right:6%;top:33%;text-align:right;text-shadow:0 1px 6px black}aside span{font:13px monospace}
+dialog{background:#0c1421;color:white;max-width:min(540px,94vw);border:1px solid #435062;border-radius:18px;padding:30px}dialog::backdrop{background:#0009;backdrop-filter:blur(7px)}dialog button{float:right;font-size:24px;padding:0}label{justify-content:space-between;margin:16px 0}label input{width:46%}h2{font-weight:400;font-size:30px;margin:10px 0}
+@media(max-width:740px){header,nav,footer{gap:12px}header{font-size:0}nav button{font-size:13px}main{top:14%;width:84%}h1{font-size:54px;margin:12px 0}p{font-size:14px;margin:10px 0}section{margin-top:14px}strong{font-size:23px}aside{top:auto;bottom:18%;right:auto;left:6%;text-align:left}footer{bottom:3%;padding-top:12px}article button{font-size:10px}small{font-size:10px}select{padding:8px 12px}.shade{background:linear-gradient(#02050aba,transparent 68%,#03060d)}}
+</style>
+<canvas aria-label="3D equatorial tether and climber. Drag to rotate."></canvas><div class="shade"></div>
+<header><svg viewBox="0 0 44 44" stroke="#ffc36a" fill="none" stroke-width="2"><circle cx="22" cy="22" r="14"/><ellipse cx="22" cy="22" rx="6" ry="23" transform="rotate(39 22 22)"/><circle cx="35" cy="8" r="2" fill="#ffc36a"/></svg>SPACE ELEVATOR<nav><button onclick="physics.showModal()">The physics</button><button onclick="cost.showModal()">Cost calculator →</button></nav></header>
+<main><small>01 / EARTH &nbsp; · &nbsp; 3D SIMULATION</small><h1>Space<br>Elevator</h1>
+<p>No known production cable can make the climb to geostationary orbit practical. How far could a uniform fiber hang under its own weight?</p>
+<select id="fiber" aria-label="Fiber"><option>Toray T1100G carbon fiber</option><option>Kevlar 49 aramid</option><option>High-strength steel</option></select>
+<section><small>SELF-WEIGHT LIMIT</small><strong id="limit"></strong><button id="jump"></button></section></main>
+<aside><small>ALTITUDE</small><strong id="alt"></strong><span id="gravity"></span></aside>
+<footer><button id="play" aria-label="Play ascent">►</button><article><small>EXPLORE ALTITUDE</small><br><input type="range" min="0" step=".001" max="4000" id="slider" value="2000" aria-label="Altitude"><div id="stops"><button>Surface</button><button>100 km</button><button>ISS</button><button>GEO</button><button>100,000 km</button></div></article></footer>
+<dialog id="physics"><button onclick="physics.close()" aria-label="Close">×</button><h2>What holds it up?</h2>
+<p>A tether would rotate with Earth. Above geostationary orbit (35,786 km), the outward centrifugal effect exceeds gravity. An extension and counterweight there would keep the tether taut. A short cable needs support from above.</p>
+<b id="detail"></b><p>We integrate inward acceleration μ/r² − ω²r from the equator to the top of a uniform, unloaded hanging fiber. At failure the integral equals tensile strength divided by density. The displayed limit assumes perfect fiber and no safety margin.</p>
+<p id="taper"></p><p>Earth radius 6,378.137 km, μ = 398600.4418 km³/s², sidereal day 86,164.09 s. Negative readings point outward. The tour compresses distances and time and enlarges the climber. Drag to rotate. Wind, defects, fatigue, debris, payload and oscillations are excluded.</p>
+<a href="https://ntrs.nasa.gov/citations/20000052423">NASA space elevator study</a> · <a href="https://www.toraycma.com/products/carbon-fiber/">Toray fibers</a><p>Nominal inputs from Toray T1100G and DuPont Kevlar technical guides. Steel is a generic example. Earth imagery via Three.js examples.</p></dialog>
+<dialog id="cost"><button onclick="cost.close()" aria-label="Close">×</button><small>CONCEPT SCENARIO / USD</small><h2>What might it cost?</h2><strong id="total"></strong><p>Illustrative construction budget assuming a future viable tether. No reliable bid exists today. Adjust the assumed average mass per metre across 100,000 km, including taper.</p>
+<div id="inputs"></div><p id="parts"></p><p>Other works cover development, anchor, counterweight and climbers. Launch covers seed hardware only. Defaults are hypothetical. Excludes financing, operations, repairs and overruns.</p></dialog>
+<script type="module" src="app.js"></script></html>
