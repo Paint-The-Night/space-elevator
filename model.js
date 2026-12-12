@@ -1,12 +1,12 @@
 // Equivalent continuous steel chords, SI units, fixed base and free tip.
-export const radius=t=>52+920*(1-t)**2.4
-export const area=t=>500*Math.exp(3.1*(1-t))
+export const radius=(t,{shape=2.4}={})=>52+920*(1-t)**shape
+export const area=(t,{taper=3.1}={})=>500*Math.exp(taper*(1-t))
 
-export function solve(h,wind=60,n=500){
+export function solve(h,wind=60,n=500,design={}){
  const dy=h/n,rows=[]
  let mass=2e7,load=mass*9.78,shear=0,moment=0,steel=0
  for(let i=n-1;i>=0;i--){
-  const t=(i+.5)/n,y=t*h,r=radius(t),A=area(t)
+  const t=(i+.5)/n,y=t*h,r=radius(t,design),A=area(t,design)
   const dm=A*7850*dy
   const weight=dm*1.35*9.78/(1+y/6378137)**2
   const drag=.5*1.225*Math.exp(-y/8500)*wind**2*1.3*.4*2*r*dy
@@ -57,15 +57,33 @@ export function solve(h,wind=60,n=500){
   peak=Math.max(peak,(row.N+2*row.M/row.r)/row.A)
   drift+=row.slope*dy
  }
- return {mass,steel,peak,drift,buckling}
+ // Peak contact under a rigid circular mat, full contact assumed.
+ const b=radius(0,design),mean=load/(Math.PI*b*b)
+ const edge=4*rows.at(-1).M/(Math.PI*b**3)
+ return {mass,steel,peak,drift,buckling,pressure:mean+edge,minimum:mean-edge}
 }
-export function limit(wind,safety=1.5){
+export function limit(wind,safety=1.5,design={},n=500){
  let low=0,high=3000
  while(high-low>1){
   const mid=Math.floor((high+low)/2)
-  const {peak,buckling}=solve(mid*10,wind)
-  if(peak<=345e6&&buckling>=safety)low=mid
+  const {peak,buckling,pressure,minimum}=solve(mid*10,wind,n,design)
+  if(peak<=(design.grade??690)*5e5&&buckling>=safety&&pressure<=(design.bearing??Infinity)*1e6&&minimum>=0)low=mid
   else high=mid
  }
  return low*10
+}
+
+// Search a discrete family, with no cost objective. Tie-break by steel mass.
+export function search(wind,safety,grade,bearing){
+ let best=null
+ for(const shape of [1.5,1.95,2.4])for(const taper of [2.5,3.1,3.7,4.3]){
+  const design={shape,taper,grade,bearing}
+  const h=limit(wind,safety,design)
+  const result=solve(h,wind,500,design)
+  if(!best||h>best.h||(h===best.h&&result.steel<best.steel))
+   best={...result,...design,h}
+ }
+ const next=solve(best.h+10,wind,500,best)
+ best.binding=next.buckling<safety?'Global buckling':next.peak>grade*5e5?'Steel stress':'Foundation pressure'
+ return best
 }

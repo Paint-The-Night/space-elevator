@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Ride a conceptual 10.52 km steel tower from a coastal city to the upper troposphere."><title>Space Elevator — Tower Simulator</title>
+<meta name="description" content="Ride a conceptual steel tower from a coastal city to the upper troposphere."><title>Space Elevator — Tower Simulator</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#143549;color:white;font:15px Arial,sans-serif;--orange:#ff713a;--glass:#102333d9;overflow:hidden}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -27,22 +27,74 @@ dialog::backdrop{background:#03112755;backdrop-filter:blur(5px)}
 dialog button{float:right;padding:8px;font-size:22px}h2{margin:6px 0}p{color:#ccdae7}label{display:block;margin-top:16px}dialog input{width:100%;accent-color:var(--orange)}summary{cursor:pointer;color:#ffa378}b{color:#ffa378}
 @media(max-width:800px){header{font-size:17px;top:14px}header button{padding:10px 13px;font-size:12px}
 nav{top:65px}nav button{padding:9px 12px}#guide{display:none}footer{bottom:88px;left:6vw}aside{top:26%;height:45%}article{bottom:18px}#ride{padding:16px 25px}small{font-size:10px}}
+
+#gap{position:fixed;top:100px;left:3vw;text-align:left;line-height:1.5}
+#gap b{display:block;font:12px monospace;letter-spacing:1px}
+#gap:hover b{color:#ae4011}
+#space{padding:0;border:none;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#050b18;margin:0}
+#space canvas{position:absolute;inset:0;cursor:default}
+#space button{float:none;font-size:14px;padding:12px 16px}
+#space select,dialog select{max-width:100%;background:#254159;padding:10px}
+#space .hud{position:absolute;top:5%;left:4%;width:min(400px,38%);max-height:90%;overflow:auto;background:#081624ed;padding:22px;border-radius:18px}
+#space p{margin:9px 0}
+#space h2{font-size:25px;letter-spacing:-.6px}
+#space #back{position:absolute;right:3%;top:3%;background:white;color:#112333}
+#space #launch{background:#ff7841;color:#121823;margin:6px 0}
+#caption{position:absolute;right:4%;bottom:5%;font:12px monospace;color:#ccd8e6;text-align:right;pointer-events:none}
+#space a{color:#ffa378}
+#space hr{border:0;border-top:1px solid #344757;margin:16px 0}
+@media(max-width:900px){
+ #gap{top:118px;font-size:12px;padding:9px 13px;left:4vw}
+ #gap b{font-size:10px;letter-spacing:0}
+ #space .hud{top:42%;bottom:0;max-height:none;left:0;width:100%;padding:14px 20px;border-radius:0;font-size:14px}
+ #caption{top:37%;bottom:auto;font-size:10px}
+ #space h2{font-size:20px}
+ #space #back{top:10px}
+}
+@media(max-width:500px){#gap{top:auto;bottom:169px}nav button{padding:9px 10px}}
+@media(max-height:555px){#gap{top:115px;bottom:auto}#gap b{display:none}#space .hud{width:50%;top:0}#caption{top:85%;max-width:40%}}
 </style>
 <header><div><svg width="32" height="36" viewBox="0 0 32 36" fill="#ff713a"><path d="M14 0h4l13 34h-8L16 10 9 34H1Z"/><path d="M16 19l4 15h-8Z"/></svg>Space Elevator</div>
-<button id="open">Engineering &amp; cost ↗</button></header>
-<nav><button class="active">Street</button><button>Follow</button><button>Cabin</button><button>Orbit</button></nav>
-<aside><button id="topStop"></button><input type="range" id="altitude" min="0" value="0" aria-label="Elevator altitude"><button id="base">0 m</button></aside>
+<button id="open">Tower lab ↗</button></header>
+<nav><button class="active">Street</button><button>Follow</button><button>Cabin</button><button>Overview</button></nav>
+<button id="gap"><b id="ratio"></b>Could we reach orbit? →</button><aside><button id="topStop"></button><input type="range" id="altitude" min="0" value="0" aria-label="Elevator altitude"><button id="base">0 m</button></aside>
 <footer><div><small id="station"></small><strong id="read"></strong><span id="air"></span></div><div id="guide">Drag to look around · Scroll to zoom<br>Concept tower · <span id="height"></span></div></footer>
 <article><button id="ride">↑ &nbsp; Ride to summit</button><button id="speed">20×</button><button id="reset" aria-label="Reset view">↺</button></article>
-<dialog><button id="close" aria-label="Close">×</button><small>Engineering concept</small><h2 id="title"></h2>
-<p>This tower stands on the ground. The simulation finds the tallest version of this frame within two limits, steel stress and overall buckling. No tower this tall has been built. There is no single known maximum, even with unlimited funding.</p>
+<dialog><button id="close" aria-label="Close">×</button><small>Current materials · conceptual design</small><h2 id="title"></h2>
+<p>No full-scale design has been demonstrated. We search 12 steel frames with a fixed 1.94 km base diameter for the tallest one that passes three simplified checks, regardless of cost.</p>
+<b id="reason"></b><p id="foot"></p>
+<label for="grade">Nominal steel yield strength</label>
+<select id="grade"><option value="460">460 MPa</option><option selected value="690">690 MPa</option><option value="960">960 MPa</option></select>
+<label for="bearing">Assumed bearing limit <b id="rock"></b></label>
+<input id="bearing" type="range" min=".5" max="5" step=".25" value="2"><p>Assumes a perfectly rigid circular foundation on uniform ground. Real rock, settlement and the foundation’s own mass could change the answer.</p>
 <label>Minimum buckling factor <b id="margin"></b></label><input aria-label="Minimum buckling factor" id="safety" type="range" min="1.5" max="3" step="0.1" value="1.5">
 <label>Design wind <b id="ws"></b></label><input aria-label="Design wind" type="range" min="20" max="100" step="5" value="60" id="wind">
 <p id="loads"></p>
 <label>Installed chord steel <b id="price"></b></label><input aria-label="Steel cost" type="range" min="2000" max="20000" value="6000" step="500" id="rate">
 <h2 id="cost"></h2><p id="mass"></p>
 <details><summary>Equations and limitations</summary>
-<p>At fractional height t, the chord radius is 52 + 920(1 − t)²·⁴ m and total axial steel area is 500 exp[3.1(1 − t)] m². The frame uses nominal 690 MPa steel at half yield, density 7,850 kg/m³ and modulus 200 GPa. We add 35% distributed dead mass and a 20,000 tonne crown.</p>
-<p>500 slices integrate weight with inverse-square gravity and steady drag ½ρv²Cᴅ across 40% of the diameter, Cᴅ = 1.3 and ρ = 1.225 exp(−y/8500). We search 10 m increments for peak N/A + 2M/(Ar) ≤ 345 MPa and the selected buckling factor. A fixed-base beam model uses I = Ar²/2. Power iteration estimates the load multiplier at elastic instability. Static drift includes extra bending from gravity on the deflected frame. The 3D view shows the undeformed design. Air readouts use the standard tropospheric lapse rate.</p>
+<p>At fractional height t, the chord radius is 52 + 920(1 − t)ˢ m and total axial steel area is 500 exp[k(1 − t)] m². We test s ∈ {1.5, 1.95, 2.4} and k ∈ {2.5, 3.1, 3.7, 4.3}. A rigid disk of radius b must maintain contact and keep peak pressure N/(πb²) + 4M/(πb³) below the assumed bearing limit. The frame uses the selected steel at half yield, density 7,850 kg/m³ and modulus 200 GPa. We add 35% distributed dead mass and a 20,000 tonne crown.</p>
+<p>500 slices integrate weight with inverse-square gravity and steady drag ½ρv²Cᴅ across 40% of the diameter, Cᴅ = 1.3 and ρ = 1.225 exp(−y/8500). We search 10 m increments for peak N/A + 2M/(Ar) ≤ half yield and the selected buckling factor. A fixed-base beam model uses I = Ar²/2. Power iteration estimates the load multiplier at elastic instability. Static drift includes extra bending from gravity on the deflected frame. The 3D view shows the undeformed design. Air readouts use the standard lapse rate to 11 km, then an isothermal layer.</p>
 <p>Local member buckling, nonlinear collapse, joints, construction sequence, seismic loads, wind dynamics, foundations and life support need separate studies. The cladding, city and lift are illustrative. The segmented linear motor lift assumes 20 m/s and 1 m/s² acceleration. A true orbital elevator would need a counterweight beyond 35,786 km.</p></details></dialog>
+<dialog id="space" aria-label="Earth orbit simulator">
+<canvas id="planet"></canvas>
+<div id="caption">View from above the North Pole<br>Distance to scale · markers enlarged</div>
+<button id="back">← Tower</button>
+<div class="hud">
+<small>01 / Test a release</small>
+<h2>Height alone won’t do it.</h2>
+<select id="level" aria-label="Release altitude"><option id="summit"></option><option>100 km · Kármán line</option><option selected>400 km · ISS altitude</option><option>35,786 km · Geostationary</option><option>100,000 km · Beyond GEO</option></select>
+<p id="velocity"></p><button id="launch">▶ Release payload</button>
+<p id="outcome" aria-live="polite"></p>
+<details><summary>How this works</summary><p>The orange marker starts at rest relative to the equator. Gold shows its path after release under gravity alone, ignoring air and terrain. The blue line shows the radial reference at release. The animation advances by angle, with time compressed. A co-rotating payload has speed ωr. A circular orbit requires √(GM/r). They match at geostationary orbit (GEO).</p></details>
+<hr><small>02 / Test the tether</small><h2>Allowed by physics. Unproven at scale.</h2>
+<p>A cable under tension would hang down from orbit. A counterweight beyond GEO would keep it taut. The hardest part is making a cable strong enough for its own mass.</p>
+<select id="fiber" aria-label="Tether fiber"><option>T1100G carbon fiber</option><option>Kevlar 49 fiber</option><option>Hypothetical fiber</option></select>
+<label for="strength">Strength per density <b id="specific"></b></label><input type="range" min="1" max="100" step=".1" value="3.9" id="strength">
+<p id="taper"></p><p id="target"></p>
+<details><summary>Assumptions &amp; references</summary>
+<p>Ideal constant-stress lower tether. Integrating GM/r² − ω²r from the equator to GEO gives 48.42 MJ/kg. Area ratio = exp(2 × 48.42 / specific strength), using a safety factor of two. Widening the base scales both areas. This calculation omits payloads, joints, fatigue, debris, the upper segment and counterweight sizing.</p>
+<p>Nominal fiber data, not cable strengths. T1100G uses 7 GPa and 1,790 kg/m³. Kevlar 49 uses 3 GPa and 1,440 kg/m³. Slider changes are hypothetical. The 10× taper example is an engineering choice, not a physical law.</p>
+<a href="https://www.toraycma.com/products/carbon-fiber/">Toray fibers</a> · <a href="https://ntrs.nasa.gov/citations/20000052423">NASA space elevator study</a></details>
+</div></dialog>
 <script type="module" src="tower.js"></script></html>

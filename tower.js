@@ -1,5 +1,7 @@
 import * as T from './three.module.min.js'
-import {radius,limit,solve} from './model.js'
+import {spaceMode} from './space.js'
+import {geo} from './orbit.js'
+import {radius as profile,search} from './model.js'
 const $=id=>document.getElementById(id), V=(...p)=>new T.Vector3(...p)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.75,170000)
 const gl=new T.WebGLRenderer({antialias:true})
@@ -156,6 +158,8 @@ const tower=new T.Group(),car=new T.Group()
 scene.add(tower,car)
 let resume=false,H,y=0,mode=0,yaw=.39,pitch=0,zoom=1,running=false,direction=1,elapsed=0,start=0,duration=0,ramp=0,speed=20
 const bays=48
+let design
+const radius=t=>profile(t,design)
 const leg=t=>9+26*(1-t)**1.7
 const track=t=>radius(t)+leg(t)+6
 function build(){
@@ -259,11 +263,17 @@ function engineering(){
  const wind=+$('wind').value,rate=+$('rate').value
  const safety=+$('safety').value
  $('margin').textContent=safety.toFixed(1)+'×'
- const h=limit(wind,safety)
- if(H!==h){
+ const next=search(wind,safety,+$('grade').value,+$('bearing').value)
+ const h=next.h,changed=H!==h||design?.shape!==next.shape
+ design=next
+ if(changed){
   H=h;resume=false;y=Math.min(y,H);$('altitude').max=H;stop();build()
  }
- const {peak,drift,steel,buckling}=solve(H,wind)
+ const {peak,drift,steel,buckling,pressure,shape,taper,binding}=design
+ $('ratio').textContent=(H/1000).toFixed(2)+' km · '+(H/10/geo).toFixed(3)+'% of GEO height'
+ $('reason').textContent=binding+' limits the next 10 m.'
+ $('rock').textContent=design.bearing+' MPa'
+ $('foot').textContent='Peak ground pressure '+(pressure/1e6).toFixed(2)+' MPa · Shape s = '+shape+' · Taper k = '+taper
  $('ws').textContent=wind+' m/s'
  $('price').textContent='$'+rate.toLocaleString('en-US')+'/t'
  $('height').textContent=$('topStop').textContent=(H/1000).toFixed(2)+' km'
@@ -309,8 +319,9 @@ $('ride').onclick=ride
 $('speed').onclick=()=>{speed=({1:5,5:20,20:60,60:1})[speed];$('speed').textContent=speed+'×'}
 $('open').onclick=()=>{if(running)resume=true;stop();document.querySelector('dialog').showModal()}
 $('close').onclick=()=>document.querySelector('dialog').close()
-$('safety').oninput=$('wind').oninput=$('rate').oninput=engineering
+$('grade').onchange=$('bearing').onchange=$('safety').oninput=$('wind').oninput=$('rate').oninput=engineering
 engineering()
+spaceMode(()=>H,()=>{if(running)resume=true;stop()})
 const c=gl.domElement,pointers=new Map()
 const distance=()=>{let [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 function scale(f){zoom=T.MathUtils.clamp(zoom*f,mode===2?.55:.25,mode===2?1.25:2.8)}
@@ -343,7 +354,7 @@ function animate(now){
  const f=y/H
  $('read').textContent=Math.round(y).toLocaleString('en-US')+' m'
  $('station').textContent=(y===0?'Ground terminal':y>=H?'Summit deck':running?direction>0?'Ascending':'Descending':'Lift stopped')+'  /  '+(100*f).toFixed(1)+'%'+(running?'  ·  '+Math.max(0,Math.min(elapsed,ramp,duration-elapsed)).toFixed(1)+' m/s':'')
- $('air').textContent=(15-.0065*y).toFixed(1)+' °C   ·   '+(101.325*(1-.0065*y/288.15)**5.256).toFixed(1)+' kPa outside'
+ $('air').textContent=(15-.0065*Math.min(y,11000)).toFixed(1)+' °C   ·   '+(101.325*(1-.0065*Math.min(y,11000)/288.15)**5.256*Math.exp(-Math.max(0,y-11000)/6342)).toFixed(1)+' kPa outside'
  $('altitude').value=y
  const a=Math.min(bays-1,Math.floor(f*bays))
  car.position.set(0,y+5,T.MathUtils.lerp(track(a/bays),track((a+1)/bays),f*bays-a)+11)
